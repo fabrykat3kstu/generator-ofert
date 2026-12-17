@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Ofert PDF — Fabryka Tekstu</title>
+
+    <!-- Google Fonts: Montserrat & Open Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- pdfmake (wektorowy PDF z polskimi znakami i zaznaczalnym tekstem) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+    <style>
+        :root {
+            --bg-app: #F5F5F4;
+            --bg-surface: #FFFFFF;
+            --color-graphite: #2A2A2A;
+            --color-text: #2A2A2A;
+            --color-muted: #6B6B6B;
+            --color-subtle: #9A9A9A;
+            --color-accent: #E09050;
+            --color-accent-soft: #FDF5EE;
+            --color-border: #E5E5E3;
+            --color-border-strong: #D0D0CC;
+            --radius: 8px;
+            --font-display: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-body: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-app);
+            color: var(--color-text);
+            font-family: var(--font-body);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-header {
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--color-border);
+            padding: 16px;
+        }
+
+        .app-header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .app-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-title {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--color-graphite);
+            margin: 0;
+        }
+
+        .app-subtitle {
+            font-size: 12px;
+            color: var(--color-muted);
+            margin: 0;
+        }
+
+        .tabs-bar {
+            display: flex;
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--color-border);
+            padding: 0 16px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-height: 48px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--color-muted);
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--color-graphite);
+            border-bottom-color: var(--color-accent);
+        }
+
+        .app-main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .panel-hidden-mobile { display: none; }
+
+        .editor-panel {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .section-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .section-label {
+            font-family: var(--font-display);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--color-muted);
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--color-border);
+            margin: 0;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-graphite);
+        }
+
+        .field input[type="text"],
+        .field input[type="date"],
+        .item-card input {
+            width: 100%;
+            min-height: 44px;
+            padding: 8px 12px;
+            border: 1px solid var(--color-border-strong);
+            border-radius: var(--radius);
+            background-color: var(--bg-surface);
+            color: var(--color-text);
+            font-family: var(--font-body);
+            font-size: 14px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .field input:focus,
+        .item-card input:focus {
+            outline: none;
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 3px rgba(224, 144, 80, 0.18);
+        }
+
+        .field-row-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .item-card {
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            padding: 12px;
+            background-color: #FAFAFA;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: start;
+        }
+
+        .item-card-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-remove {
+            width: 36px;
+            height: 36px;
+            margin-top: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background-color: var(--bg-surface);
+            color: var(--color-muted);
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn-remove:hover {
+            color: #B91C1C;
+            border-color: #FCA5A5;
+            background-color: #FEF2F2;
+        }
+
+        .btn-add-item {
+            width: 100%;
+            min-height: 44px;
+            padding: 8px 16px;
+            border: 1px dashed var(--color-accent);
+            border-radius: var(--radius);
+            background-color: var(--color-accent-soft);
+            color: var(--color-graphite);
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .btn-add-item:hover { background-color: #FAEADB; }
+
+        .actions-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding-top: 8px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            min-height: 48px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius);
+            background-color: var(--color-graphite);
+            color: #FFFFFF;
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .btn-primary:hover { background-color: #1A1A1A; }
+        .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+        .btn-primary svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+        .actions-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .btn-link-reset {
+            background: none;
+            border: none;
+            padding: 4px 8px;
+            font-family: var(--font-body);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-muted);
+            text-decoration: underline;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .btn-link-reset:hover { color: var(--color-accent); }
+
+        .status-msg {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            text-align: center;
+            display: none;
+        }
+
+        .status-msg.info {
+            display: block;
+            background-color: var(--color-accent-soft);
+            color: var(--color-graphite);
+            border: 1px solid #F3D2B6;
+        }
+
+        .status-msg.error {
+            display: block;
+            background-color: #FEF2F2;
+            color: #991B1B;
+            border: 1px solid #FECACA;
+        }
+
+        /* Podgląd A4 */
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .preview-hint {
+            font-size: 12px;
+            color: var(--color-muted);
+            margin: 0;
+            text-align: center;
+        }
+
+        .a4-viewport {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+            padding: 8px 0 24px 0;
+        }
+
+        .a4-sheet {
+            width: 100%;
+            max-width: 794px;
+            aspect-ratio: 210 / 297;
+            min-height: 520px;
+            background-color: #FFFFFF;
+            border: 1px solid var(--color-border-strong);
+            box-shadow: 0 8px 24px rgba(42, 42, 42, 0.08);
+            padding: 72px 68px 68px 68px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: var(--color-graphite);
+        }
+
+        .doc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 24px;
+            padding-bottom: 24px;
+            border-bottom: 2px solid var(--color-graphite);
+        }
+
+        .doc-brand {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .doc-brand-name {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--color-graphite);
+            line-height: 1.2;
+        }
+
+        .doc-brand-accent-bar {
+            width: 32px;
+            height: 2px;
+            background-color: var(--color-accent);
+            margin-top: 6px;
+        }
+
+        .doc-meta { text-align: right; flex-shrink: 0; }
+
+        .doc-offer-number {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--color-graphite);
+            margin: 0;
+        }
+
+        .doc-issue-date {
+            font-size: 12px;
+            color: var(--color-muted);
+            margin: 4px 0 0 0;
+        }
+
+        .doc-client-block {
+            margin-top: 32px;
+            padding-left: 16px;
+            border-left: 3px solid var(--color-accent);
+        }
+
+        .doc-client-label {
+            font-family: var(--font-display);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--color-muted);
+            margin: 0 0 4px 0;
+        }
+
+        .doc-client-name {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--color-graphite);
+            margin: 0;
+            line-height: 1.25;
+        }
+
+        .doc-service-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-muted);
+            margin: 4px 0 0 0;
+        }
+
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 40px;
+        }
+
+        .doc-table thead th {
+            font-family: var(--font-display);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--color-muted);
+            padding: 0 0 12px 0;
+            border-bottom: 1.5px solid var(--color-graphite);
+            text-align: left;
+        }
+
+        .doc-table thead th.col-price { text-align: right; width: 160px; }
+
+        .doc-table tbody td {
+            padding: 16px 0;
+            border-bottom: 1px solid var(--color-border);
+            font-size: 14px;
+            vertical-align: top;
+            color: var(--color-graphite);
+        }
+
+        .doc-table tbody td.col-price {
+            text-align: right;
+            white-space: nowrap;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            padding-left: 24px;
+        }
+
+        .doc-table tbody td.col-price.price-included {
+            color: var(--color-subtle);
+            font-weight: 500;
+        }
+
+        .doc-total-wrap {
+            margin-top: 24px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .doc-total-box {
+            min-width: 260px;
+            background-color: var(--color-accent-soft);
+            border-top: 2px solid var(--color-accent);
+            padding: 16px 24px;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .doc-total-label {
+            font-family: var(--font-display);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--color-graphite);
+        }
+
+        .doc-total-value {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--color-accent);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .doc-validity {
+            margin-top: 32px;
+            font-size: 13px;
+            color: var(--color-muted);
+        }
+
+        .doc-validity strong { color: var(--color-graphite); font-weight: 600; }
+
+        .doc-footer {
+            margin-top: 40px;
+            padding-top: 16px;
+            border-top: 1px solid var(--color-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            font-size: 11px;
+            color: var(--color-muted);
+            letter-spacing: 0.04em;
+        }
+
+        .doc-footer-brand {
+            font-family: var(--font-display);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--color-graphite);
+        }
+
+        @media (max-width: 640px) {
+            .a4-sheet { aspect-ratio: auto; min-height: 480px; padding: 28px 20px 24px 20px; }
+            .doc-header { flex-direction: column; gap: 16px; }
+            .doc-meta { text-align: left; }
+            .doc-brand-name { font-size: 15px; }
+            .doc-client-name { font-size: 18px; }
+            .doc-table thead th.col-price { width: 110px; }
+            .doc-total-box { width: 100%; min-width: 0; }
+            .doc-footer { flex-direction: column; align-items: flex-start; gap: 8px; }
+        }
+
+        @media (min-width: 960px) {
+            .tabs-bar { display: none; }
+            .app-main { padding: 32px 24px; }
+            .workspace { grid-template-columns: 380px 1fr; gap: 32px; }
+            .panel-hidden-mobile { display: flex !important; }
+            .editor-panel { padding: 24px; }
+            .field-row-2 { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="app-header-inner">
+            <div class="app-brand">
+                <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect width="40" height="40" rx="6" fill="#2A2A2A"/>
+                    <rect x="0" y="36" width="40" height="4" fill="#E09050"/>
+                    <path d="M9 11 H19 V14 H12.5 V17.2 H18 V20.2 H12.5 V26 H9 Z" fill="#FFFFFF"/>
+                    <path d="M21 11 H31 V14 H27.75 V26 H24.25 V14 H21 Z" fill="#FFFFFF"/>
+                </svg>
+                <div>
+                    <h1 class="app-title">Generator Ofert PDF</h1>
+                    <p class="app-subtitle">Fabryka Tekstu — dokument A4</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="tabs-bar" aria-label="Widok aplikacji">
+        <button type="button" id="tabEdit" class="tab-btn active" onclick="switchTab('edit')">Edycja</button>
+        <button type="button" id="tabPreview" class="tab-btn" onclick="switchTab('preview')">Podgląd A4</button>
+    </nav>
+
+    <main class="app-main">
+        <div class="workspace">
+
+            <section id="editorPanel" class="editor-panel" aria-label="Formularz oferty">
+                <div class="section-group">
+                    <h2 class="section-label">Dane oferty</h2>
+                    <div class="field-row-2">
+                        <div class="field">
+                            <label for="offerNumber">Numer oferty</label>
+                            <input id="offerNumber" type="text" value="12/2026">
+                        </div>
+                        <div class="field">
+                            <label for="issueDate">Data wystawienia</label>
+                            <input id="issueDate" type="text" value="17.12.2026">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="validUntil">Oferta ważna do</label>
+                        <input id="validUntil" type="text" value="31.12.2026">
+                    </div>
+                </div>
+
+                <div class="section-group">
+                    <h2 class="section-label">Klient</h2>
+                    <div class="field">
+                        <label for="clientName">Nazwa klienta / firmy</label>
+                        <input id="clientName" type="text" value="Gabinet Lumi">
+                    </div>
+                    <div class="field">
+                        <label for="serviceTitle">Tytuł pakietu / usługi</label>
+                        <input id="serviceTitle" type="text" value="Pakiet 3 konsultacji">
+                    </div>
+                </div>
+
+                <div class="section-group">
+                    <h2 class="section-label">Pozycje wyceny</h2>
+                    <div id="itemsContainer" class="items-list"></div>
+                    <button type="button" class="btn-add-item" onclick="addItem()">+ Dodaj pozycję</button>
+                </div>
+
+                <div class="section-group">
+                    <h2 class="section-label">Stopka dokumentu</h2>
+                    <div class="field">
+                        <label for="senderInfo">Dane kontaktowe</label>
+                        <input id="senderInfo" type="text" value="Paweł Kmiecik | pawkmiecik@gmail.com | +48 533 233 273">
+                    </div>
+                </div>
+
+                <div class="actions-block">
+                    <button type="button" id="downloadPdfBtn" class="btn-primary" onclick="generatePdf('download')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span id="downloadPdfLabel">Pobierz PDF</span>
+                    </button>
+                    <div class="actions-links">
+                        <button type="button" class="btn-link-reset" onclick="generatePdf('open')">Podgląd PDF w nowej karcie</button>
+                        <button type="button" class="btn-link-reset" onclick="resetDemo()">Przywróć przykład</button>
+                    </div>
+                    <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section id="previewPanel" class="preview-panel panel-hidden-mobile" aria-label="Podgląd dokumentu A4">
+                <p class="preview-hint">Podgląd dokumentu A4 (marginesy 18 mm, eksport wektorowy PDF)</p>
+
+                <div class="a4-viewport">
+                    <article class="a4-sheet">
+                        <div>
+                            <header class="doc-header">
+                                <div class="doc-brand">
+                                    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Monogram FT">
+                                        <rect width="40" height="40" rx="4" fill="#2A2A2A"/>
+                                        <rect x="0" y="36" width="40" height="4" fill="#E09050"/>
+                                        <path d="M9 11 H19 V14 H12.5 V17.2 H18 V20.2 H12.5 V26 H9 Z" fill="#FFFFFF"/>
+                                        <path d="M21 11 H31 V14 H27.75 V26 H24.25 V14 H21 Z" fill="#FFFFFF"/>
+                                    </svg>
+                                    <div>
+                                        <div class="doc-brand-name">Fabryka Tekstu</div>
+                                        <div class="doc-brand-accent-bar"></div>
+                                    </div>
+                                </div>
+                                <div class="doc-meta">
+                                    <p id="previewOfferNumber" class="doc-offer-number">Oferta 12/2026</p>
+                                    <p id="previewIssueDate" class="doc-issue-date">Data wystawienia: 17.12.2026</p>
+                                </div>
+                            </header>
+
+                            <div class="doc-client-block">
+                                <p class="doc-client-label">Oferta dla:</p>
+                                <h2 id="previewClientName" class="doc-client-name">Gabinet Lumi</h2>
+                                <p id="previewServiceTitle" class="doc-service-title">Pakiet 3 konsultacji</p>
+                            </div>
+
+                            <table class="doc-table">
+                                <thead>
+                                    <tr>
+                                        <th>Usługa</th>
+                                        <th class="col-price">Cena</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="previewItemsBody"></tbody>
+                            </table>
+
+                            <div class="doc-total-wrap">
+                                <div class="doc-total-box">
+                                    <span class="doc-total-label">Razem</span>
+                                    <span id="previewTotalValue" class="doc-total-value">1 800 zł</span>
+                                </div>
+                            </div>
+
+                            <p id="previewValidUntil" class="doc-validity">Oferta ważna do: <strong>31.12.2026</strong></p>
+                        </div>
+
+                        <footer class="doc-footer">
+                            <span class="doc-footer-brand">Fabryka Tekstu</span>
+                            <span id="previewSenderInfo">Paweł Kmiecik | pawkmiecik@gmail.com | +48 533 233 273</span>
+                        </footer>
+                    </article>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'ft_offer_generator_v1';
+        const FIELD_IDS = ['offerNumber', 'issueDate', 'validUntil', 'clientName', 'serviceTitle', 'senderInfo'];
+
+        const DEFAULT_DATA = {
+            offerNumber: '12/2026',
+            issueDate: '17.12.2026',
+            validUntil: '31.12.2026',
+            clientName: 'Gabinet Lumi',
+            serviceTitle: 'Pakiet 3 konsultacji',
+            senderInfo: 'Paweł Kmiecik | pawkmiecik@gmail.com | +48 533 233 273',
+            items: [
+                { name: 'Konsultacja 1:1 (3×60 min)', price: '1500' },
+                { name: 'Plan działania na piśmie', price: '300' },
+                { name: 'Wsparcie mailowe 30 dni', price: 'w cenie' }
+            ]
+        };
+
+        let items = DEFAULT_DATA.items.map(item => ({ ...item }));
+
+        function saveState() {
+            try {
+                const payload = { items };
+                FIELD_IDS.forEach(id => {
+                    payload[id] = document.getElementById(id).value;
+                });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (!saved || typeof saved !== 'object') return;
+
+                FIELD_IDS.forEach(id => {
+                    if (typeof saved[id] === 'string') {
+                        document.getElementById(id).value = saved[id];
+                    }
+                });
+
+                if (Array.isArray(saved.items) && saved.items.length > 0) {
+                    items = saved.items.map(it => ({
+                        name: typeof it.name === 'string' ? it.name : '',
+                        price: typeof it.price === 'string' ? it.price : ''
+                    }));
+                }
+            } catch (e) {}
+        }
+
+        function switchTab(tab) {
+            const editorPanel = document.getElementById('editorPanel');
+            const previewPanel = document.getElementById('previewPanel');
+            const tabEdit = document.getElementById('tabEdit');
+            const tabPreview = document.getElementById('tabPreview');
+
+            if (tab === 'edit') {
+                editorPanel.classList.remove('panel-hidden-mobile');
+                previewPanel.classList.add('panel-hidden-mobile');
+                tabEdit.classList.add('active');
+                tabPreview.classList.remove('active');
+            } else {
+                editorPanel.classList.add('panel-hidden-mobile');
+                previewPanel.classList.remove('panel-hidden-mobile');
+                tabEdit.classList.remove('active');
+                tabPreview.classList.add('active');
+            }
+        }
+
+        function formatCurrency(val) {
+            const rounded = Math.round((val + Number.EPSILON) * 100) / 100;
+            const formatted = rounded.toLocaleString('pl-PL', {
+                minimumFractionDigits: Number.isInteger(rounded) ? 0 : 2,
+                maximumFractionDigits: 2
+            });
+            return formatted.replace(/\s/g, '\u00A0') + '\u00A0zł';
+        }
+
+        function parsePrice(rawPrice) {
+            const trimmed = (rawPrice || '').trim();
+            if (!trimmed || trimmed.toLowerCase().includes('w cenie')) {
+                return { isNumeric: false, value: 0, display: trimmed || 'w cenie' };
+            }
+
+            const withoutCurrency = trimmed.replace(/\s*(?:zł|pln)\s*$/i, '').trim();
+            const compact = withoutCurrency.replace(/[\s\u00A0]+/g, '');
+
+            if (/^-?\d+(?:[.,]\d+)?$/.test(compact)) {
+                const num = parseFloat(compact.replace(',', '.'));
+                if (!isNaN(num) && isFinite(num)) {
+                    return { isNumeric: true, value: num, display: formatCurrency(num) };
+                }
+            }
+
+            return { isNumeric: false, value: 0, display: trimmed };
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function sanitizeFilenamePart(str) {
+            return String(str || '')
+                .trim()
+                .replace(/[/\\:*?"<>|]+/g, '-')
+                .replace(/\s+/g, '_')
+                .replace(/_+/g, '_')
+                .replace(/^[-_]+|[-_]+$/g, '');
+        }
+
+        function showStatus(text, type) {
+            const el = document.getElementById('statusMsg');
+            if (!text) {
+                el.className = 'status-msg';
+                el.textContent = '';
+                return;
+            }
+            el.className = `status-msg ${type}`;
+            el.textContent = text;
+        }
+
+        function renderItemsForm() {
+            const container = document.getElementById('itemsContainer');
+            container.innerHTML = '';
+
+            items.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `
+                    <div class="item-card-fields">
+                        <input type="text" value="${escapeHtml(item.name)}" placeholder="Nazwa usługi"
+                            aria-label="Nazwa usługi ${index + 1}"
+                            oninput="updateItem(${index}, 'name', this.value)">
+                        <input type="text" value="${escapeHtml(item.price)}" placeholder="Cena (np. 1500 lub w cenie)"
+                            aria-label="Cena usługi ${index + 1}"
+                            oninput="updateItem(${index}, 'price', this.value)">
+                    </div>
+                    <button type="button" class="btn-remove" onclick="removeItem(${index})" title="Usuń pozycję" aria-label="Usuń pozycję ${index + 1}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function updateItem(index, field, value) {
+            items[index][field] = value;
+            saveState();
+            updatePreview();
+        }
+
+        function addItem() {
+            items.push({ name: 'Nowa usługa', price: '0' });
+            saveState();
+            renderItemsForm();
+            updatePreview();
+        }
+
+        function removeItem(index) {
+            if (items.length <= 1) {
+                showStatus('Oferta musi zawierać co najmniej jedną pozycję.', 'info');
+                return;
+            }
+            items.splice(index, 1);
+            saveState();
+            renderItemsForm();
+            updatePreview();
+            showStatus('', '');
+        }
+
+        function updatePreview() {
+            const offerNumber = document.getElementById('offerNumber').value.trim();
+            const issueDate = document.getElementById('issueDate').value.trim();
+            const validUntil = document.getElementById('validUntil').value.trim();
+            const clientName = document.getElementById('clientName').value.trim();
+            const serviceTitle = document.getElementById('serviceTitle').value.trim();
+            const senderInfo = document.getElementById('senderInfo').value.trim();
+
+            document.getElementById('previewOfferNumber').textContent = offerNumber
+                ? (offerNumber.toLowerCase().startsWith('oferta') ? offerNumber : `Oferta ${offerNumber}`)
+                : 'Oferta';
+
+            const issueEl = document.getElementById('previewIssueDate');
+            issueEl.textContent = issueDate ? `Data wystawienia: ${issueDate}` : '';
+            issueEl.style.display = issueDate ? 'block' : 'none';
+
+            document.getElementById('previewClientName').textContent = clientName || '—';
+
+            const serviceEl = document.getElementById('previewServiceTitle');
+            serviceEl.textContent = serviceTitle;
+            serviceEl.style.display = serviceTitle ? 'block' : 'none';
+
+            const validEl = document.getElementById('previewValidUntil');
+            if (validUntil) {
+                validEl.innerHTML = `Oferta ważna do: <strong>${escapeHtml(validUntil)}</strong>`;
+                validEl.style.display = 'block';
+            } else {
+                validEl.style.display = 'none';
+            }
+
+            document.getElementById('previewSenderInfo').textContent = senderInfo;
+
+            const tbody = document.getElementById('previewItemsBody');
+            tbody.innerHTML = '';
+            let total = 0;
+
+            items.forEach(item => {
+                const parsed = parsePrice(item.price);
+                if (parsed.isNumeric) total += parsed.value;
+
+                const tr = document.createElement('tr');
+                const tdName = document.createElement('td');
+                tdName.textContent = item.name || 'Pozycja bez nazwy';
+
+                const tdPrice = document.createElement('td');
+                tdPrice.className = parsed.isNumeric ? 'col-price' : 'col-price price-included';
+                tdPrice.textContent = parsed.display;
+
+                tr.appendChild(tdName);
+                tr.appendChild(tdPrice);
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('previewTotalValue').textContent = formatCurrency(total);
+        }
+
+        function resetDemo() {
+            FIELD_IDS.forEach(id => {
+                document.getElementById(id).value = DEFAULT_DATA[id];
+            });
+            items = DEFAULT_DATA.items.map(item => ({ ...item }));
+            saveState();
+            renderItemsForm();
+            updatePreview();
+            showStatus('Przywrócono dane przykładowe.', 'info');
+            setTimeout(() => showStatus('', ''), 2500);
+        }
+
+        function generatePdf(mode = 'download') {
+            if (typeof pdfMake === 'undefined') {
+                showStatus('Biblioteka pdfmake nie została załadowana. Sprawdź połączenie z internetem.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('downloadPdfBtn');
+            const label = document.getElementById('downloadPdfLabel');
+            btn.disabled = true;
+            label.textContent = 'Generowanie...';
+            showStatus('', '');
+
+            try {
+                const rawOfferNumber = document.getElementById('offerNumber').value.trim() || 'bez-numeru';
+                const offerTitle = rawOfferNumber.toLowerCase().startsWith('oferta')
+                    ? rawOfferNumber
+                    : `Oferta ${rawOfferNumber}`;
+                const issueDate = document.getElementById('issueDate').value.trim();
+                const validUntil = document.getElementById('validUntil').value.trim();
+                const clientName = document.getElementById('clientName').value.trim() || 'Klient';
+                const serviceTitle = document.getElementById('serviceTitle').value.trim();
+                const senderInfo = document.getElementById('senderInfo').value.trim();
+
+                const tableBody = [
+                    [
+                        { text: 'USŁUGA', style: 'tableHeader', alignment: 'left' },
+                        { text: 'CENA', style: 'tableHeader', alignment: 'right' }
+                    ]
+                ];
+
+                let total = 0;
+                items.forEach(item => {
+                    const parsed = parsePrice(item.price);
+                    if (parsed.isNumeric) total += parsed.value;
+
+                    tableBody.push([
+                        { text: item.name || 'Pozycja bez nazwy', style: 'tableCell', alignment: 'left' },
+                        {
+                            text: parsed.display,
+                            style: parsed.isNumeric ? 'tableCellPrice' : 'tableCellIncluded',
+                            alignment: 'right'
+                        }
+                    ]);
+                });
+
+                const ftLogoSvg = `
+                    <svg width="36" height="36" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="40" height="40" rx="4" fill="#2A2A2A"/>
+                        <rect x="0" y="36" width="40" height="4" fill="#E09050"/>
+                        <path d="M9 11 H19 V14 H12.5 V17.2 H18 V20.2 H12.5 V26 H9 Z" fill="#FFFFFF"/>
+                        <path d="M21 11 H31 V14 H27.75 V26 H24.25 V14 H21 Z" fill="#FFFFFF"/>
+                    </svg>
+                `;
+
+                const docDefinition = {
+                    pageSize: 'A4',
+                    pageMargins: [51, 51, 51, 64],
+                    defaultStyle: { font: 'Roboto', color: '#2A2A2A', fontSize: 10.5 },
+                    content: [
+                        {
+                            columns: [
+                                {
+                                    width: 'auto',
+                                    columns: [
+                                        { svg: ftLogoSvg, width: 34 },
+                                        {
+                                            width: 'auto',
+                                            margin: [10, 4, 0, 0],
+                                            stack: [
+                                                { text: 'FABRYKA TEKSTU', fontSize: 13, bold: true, characterSpacing: 1.5, color: '#2A2A2A' },
+                                                { canvas: [{ type: 'rect', x: 0, y: 4, w: 28, h: 2, color: '#E09050' }] }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    width: '*',
+                                    alignment: 'right',
+                                    stack: [
+                                        { text: offerTitle, fontSize: 13, bold: true, color: '#2A2A2A' },
+                                        issueDate
+                                            ? { text: `Data wystawienia: ${issueDate}`, fontSize: 9, color: '#6B6B6B', margin: [0, 3, 0, 0] }
+                                            : { text: '' }
+                                    ]
+                                }
+                            ],
+                            margin: [0, 0, 0, 12]
+                        },
+                        {
+                            canvas: [{ type: 'line', x1: 0, y1: 0, x2: 493, y2: 0, lineWidth: 1.5, lineColor: '#2A2A2A' }],
+                            margin: [0, 0, 0, 24]
+                        },
+                        {
+                            table: {
+                                widths: [3, '*'],
+                                body: [[
+                                    { text: '', fillColor: '#E09050', border: [false, false, false, false] },
+                                    {
+                                        border: [false, false, false, false],
+                                        margin: [10, 0, 0, 0],
+                                        stack: [
+                                            { text: 'OFERTA DLA:', fontSize: 8, bold: true, characterSpacing: 1.2, color: '#6B6B6B', margin: [0, 0, 0, 3] },
+                                            { text: clientName, fontSize: 18, bold: true, color: '#2A2A2A' },
+                                            serviceTitle
+                                                ? { text: serviceTitle, fontSize: 11, color: '#6B6B6B', margin: [0, 3, 0, 0] }
+                                                : { text: '' }
+                                        ]
+                                    }
+                                ]]
+                            },
+                            layout: 'noBorders',
+                            margin: [0, 0, 0, 28]
+                        },
+                        {
+                            table: {
+                                headerRows: 1,
+                                dontBreakRows: true,
+                                widths: ['*', 120],
+                                body: tableBody
+                            },
+                            layout: {
+                                hLineWidth: i => (i === 0 ? 0 : i === 1 ? 1.2 : 0.5),
+                                vLineWidth: () => 0,
+                                hLineColor: i => (i === 1 ? '#2A2A2A' : '#E5E5E3'),
+                                paddingLeft: () => 0,
+                                paddingRight: () => 0,
+                                paddingTop: i => (i === 0 ? 0 : 11),
+                                paddingBottom: i => (i === 0 ? 8 : 11)
+                            }
+                        },
+                        {
+                            unbreakable: true,
+                            margin: [0, 20, 0, 0],
+                            columns: [
+                                { width: '*', text: '' },
+                                {
+                                    width: 220,
+                                    table: {
+                                        widths: ['*', 'auto'],
+                                        body: [[
+                                            { text: 'RAZEM', fontSize: 9.5, bold: true, characterSpacing: 1.2, color: '#2A2A2A', margin: [0, 4, 0, 0] },
+                                            { text: formatCurrency(total), fontSize: 16, bold: true, color: '#E09050', alignment: 'right' }
+                                        ]]
+                                    },
+                                    layout: {
+                                        fillColor: () => '#FDF5EE',
+                                        hLineWidth: i => (i === 0 ? 1.5 : 0),
+                                        vLineWidth: () => 0,
+                                        hLineColor: () => '#E09050',
+                                        paddingLeft: () => 14,
+                                        paddingRight: () => 14,
+                                        paddingTop: () => 11,
+                                        paddingBottom: () => 11
+                                    }
+                                }
+                            ]
+                        },
+                        validUntil
+                            ? {
+                                text: [
+                                    { text: 'Oferta ważna do: ', color: '#6B6B6B' },
+                                    { text: validUntil, bold: true, color: '#2A2A2A' }
+                                ],
+                                fontSize: 10,
+                                margin: [0, 24, 0, 0]
+                            }
+                            : { text: '' }
+                    ],
+                    footer: function (currentPage, pageCount) {
+                        const pageLabel = pageCount > 1 ? `  |  Strona ${currentPage}/${pageCount}` : '';
+                        return {
+                            margin: [51, 12, 51, 0],
+                            stack: [
+                                {
+                                    canvas: [{ type: 'line', x1: 0, y1: 0, x2: 493, y2: 0, lineWidth: 0.5, lineColor: '#E5E5E3' }],
+                                    margin: [0, 0, 0, 8]
+                                },
+                                {
+                                    columns: [
+                                        { text: 'FABRYKA TEKSTU', fontSize: 8, bold: true, characterSpacing: 1, color: '#2A2A2A', width: 'auto' },
+                                        { text: `${senderInfo}${pageLabel}`, fontSize: 8, color: '#6B6B6B', alignment: 'right', width: '*' }
+                                    ]
+                                }
+                            ]
+                        };
+                    },
+                    styles: {
+                        tableHeader: { fontSize: 8, bold: true, characterSpacing: 1, color: '#6B6B6B' },
+                        tableCell: { fontSize: 10.5, color: '#2A2A2A', margin: [0, 0, 12, 0] },
+                        tableCellPrice: { fontSize: 10.5, bold: true, color: '#2A2A2A' },
+                        tableCellIncluded: { fontSize: 10, color: '#9A9A9A' }
+                    }
+                };
+
+                const cleanNum = sanitizeFilenamePart(rawOfferNumber.replace(/^oferta\s*/i, '')) || 'nowa';
+                const cleanClient = sanitizeFilenamePart(clientName) || 'klient';
+                const filename = `Oferta_${cleanNum}_${cleanClient}.pdf`;
+
+                const pdfGenerator = pdfMake.createPdf(docDefinition);
+                if (mode === 'open') {
+                    pdfGenerator.open();
+                    showStatus('Otwarto podgląd PDF w nowej karcie.', 'info');
+                } else {
+                    pdfGenerator.download(filename);
+                    showStatus(`Wygenerowano plik: ${filename}`, 'info');
+                }
+            } catch (err) {
+                console.error(err);
+                showStatus('Wystąpił błąd podczas generowania pliku PDF.', 'error');
+            } finally {
+                btn.disabled = false;
+                label.textContent = 'Pobierz PDF';
+            }
+        }
+
+        FIELD_IDS.forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                saveState();
+                updatePreview();
+            });
+        });
+
+        loadState();
+        renderItemsForm();
+        updatePreview();
+    </script>
+</body>
+</html>
